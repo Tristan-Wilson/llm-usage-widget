@@ -58,6 +58,9 @@ git pull
 
 ## Menu options
 
+- **Check Banked Resets…**: open the usage page on claude.ai, which shows the Claude limit resets that you
+  have not used, and when they expire. The app cannot show them itself, because Claude Code does not give
+  them to other programs ([claude-code#108851](https://github.com/anthropics/claude-code/issues/108851)).
 - **Refresh Now** (⌘R): update the LLM usage now. It updates by itself every 2 minutes.
 - **Show System Stats**: add a second menu bar item with CPU, GPU, memory used, memory pressure (the
   colored dot) and network speed. It updates every 10 seconds. Off by default.
