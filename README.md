@@ -42,7 +42,7 @@ cd llm-usage-widget
 ```
 
 The script builds the app, copies it to `/Applications` (or to `~/Applications` if you cannot write to
-`/Applications`), and starts it. The first time the app starts, macOS shows "Login Item Added": the app
+`/Applications`), and starts it. If the app is already installed, the script updates that copy. The first time the app starts, macOS shows "Login Item Added": the app
 will start each time you log in. You can turn this off in the menu.
 
 The app is not signed with an Apple Developer ID. This is not a problem when you build it yourself,

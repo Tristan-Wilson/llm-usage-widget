@@ -1,6 +1,7 @@
 #!/bin/bash
 # Builds LLMUsageWidget.app (Apple Silicon and Intel) into ./build.
-# With "install", also copies it to /Applications (or ~/Applications) and restarts it there.
+# With "install", also updates the installed copy, or copies it to /Applications (or ~/Applications),
+# and restarts it there.
 set -euo pipefail
 cd "$(dirname "$0")"
 
@@ -15,8 +16,15 @@ codesign --force --sign - "$APP"
 echo "Built $APP"
 
 if [[ "${1:-}" == "install" ]]; then
+    # Update the copy that is already installed, so that there are never two. Its owner can replace
+    # it without write access to /Applications itself.
     DEST=/Applications
-    [[ -w "$DEST" ]] || DEST="$HOME/Applications"
+    if [[ ! -d "$DEST/LLMUsageWidget.app" ]]; then
+        [[ -w "$DEST" && ! -d "$HOME/Applications/LLMUsageWidget.app" ]] || DEST="$HOME/Applications"
+    elif [[ ! -w "$DEST/LLMUsageWidget.app" ]]; then
+        echo "Cannot write to $DEST/LLMUsageWidget.app. Run this as the user who installed it." >&2
+        exit 1
+    fi
     mkdir -p "$DEST"
     pkill -x LLMUsageWidget || true
     while pgrep -x LLMUsageWidget >/dev/null; do sleep 0.1; done
