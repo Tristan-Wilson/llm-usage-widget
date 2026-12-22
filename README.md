@@ -2,7 +2,7 @@
 
 A macOS menu bar app that shows how much of your Claude Code and Codex plan limits you have used.
 
-![The menu bar item and its menu](docs/screenshot.png)
+<img src="docs/screenshot.png" alt="The menu bar item and its menu" width="431">
 
 ## What it shows
 
