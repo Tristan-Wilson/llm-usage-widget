@@ -19,6 +19,7 @@ final class LLMUsageWidgetApp: NSObject, NSApplicationDelegate, NSMenuDelegate {
     /// After this long without a good result, the label shows "?" in place of a number.
     private static let staleAfter: TimeInterval = 3 * llmInterval
     private static let projectURL = URL(string: "https://github.com/Tristan-Wilson/llm-usage-widget")!
+    private static let claudeUsageURL = URL(string: "https://claude.ai/settings/usage")!
 
     private let stats = SystemStats()
     private var claude = ProviderState()
@@ -34,6 +35,8 @@ final class LLMUsageWidgetApp: NSObject, NSApplicationDelegate, NSMenuDelegate {
     private let memoryItem = NSMenuItem()
     private let pressureItem = NSMenuItem()
     private let networkItem = NSMenuItem()
+    private let bankedResetsItem = NSMenuItem(
+        title: "Check Banked Resets…", action: #selector(openClaudeUsagePage), keyEquivalent: "")
     private let refreshItem = NSMenuItem(title: "Refresh Now", action: #selector(refreshNow), keyEquivalent: "r")
     private let systemToggleItem = NSMenuItem(
         title: "Show System Stats", action: #selector(toggleSystemStats), keyEquivalent: "")
@@ -67,7 +70,7 @@ final class LLMUsageWidgetApp: NSObject, NSApplicationDelegate, NSMenuDelegate {
         menu.delegate = self
         llmStatusItem.menu = menu
         systemStatusItem.menu = menu
-        for item in [refreshItem, systemToggleItem, loginItem, versionItem] {
+        for item in [bankedResetsItem, refreshItem, systemToggleItem, loginItem, versionItem] {
             item.target = self
         }
         let version = Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "?"
@@ -177,7 +180,7 @@ final class LLMUsageWidgetApp: NSObject, NSApplicationDelegate, NSMenuDelegate {
     func menuNeedsUpdate(_ menu: NSMenu) {
         menu.removeAllItems()
         if !claude.isHidden {
-            addSection("Claude", claude, loginCommand: "claude /login", to: menu)
+            addSection("Claude", claude, loginCommand: "claude /login", link: bankedResetsItem, to: menu)
         }
         if !codex.isHidden {
             addSection("Codex", codex, loginCommand: "codex login", to: menu)
@@ -203,7 +206,9 @@ final class LLMUsageWidgetApp: NSObject, NSApplicationDelegate, NSMenuDelegate {
         }
     }
 
-    private func addSection(_ title: String, _ state: ProviderState, loginCommand: String, to menu: NSMenu) {
+    private func addSection(
+        _ title: String, _ state: ProviderState, loginCommand: String, link: NSMenuItem? = nil, to menu: NSMenu
+    ) {
         menu.addItem(.sectionHeader(title: title))
         let now = Date()
 
@@ -217,6 +222,7 @@ final class LLMUsageWidgetApp: NSObject, NSApplicationDelegate, NSMenuDelegate {
         for note in state.snapshot?.notes ?? [] {
             menu.addItem(withTitle: note, action: nil, keyEquivalent: "")
         }
+        if let link { menu.addItem(link) }
 
         if let error = state.error {
             let reason = error.reason.prefix(1).uppercased() + error.reason.dropFirst()
@@ -244,6 +250,11 @@ final class LLMUsageWidgetApp: NSObject, NSApplicationDelegate, NSMenuDelegate {
         let item = NSMenuItem(title: title, action: nil, keyEquivalent: "")
         item.isEnabled = false
         return item
+    }
+
+    /// Claude Code does not give other programs the banked resets, so the user must look at the web page.
+    @objc private func openClaudeUsagePage() {
+        NSWorkspace.shared.open(Self.claudeUsageURL)
     }
 
     @objc private func openProjectPage() {
