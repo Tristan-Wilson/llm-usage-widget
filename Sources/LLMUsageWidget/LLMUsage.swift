@@ -130,7 +130,8 @@ enum ClaudeUsageProbe {
         return UsageSnapshot(windows: windows, notes: [])
     }
 
-    /// Reads "in 2h 15m", "Oct 22 at 5am (Europe/Zurich)", "Oct 24, 3pm (…)" or "3pm (…)".
+    /// Reads "in 2h 15m", "Oct 22 at 5am (Europe/Zurich)", "Jan 7, 2027 at 4am (…)", "Oct 24, 3pm (…)"
+    /// or "3pm (…)".
     /// A time outside now-1d…now+8d counts as a parse failure.
     static func parseReset(_ phrase: String, now: Date) -> Date? {
         guard let date = relativeReset(phrase, now: now) ?? absoluteReset(phrase, now: now),
@@ -153,25 +154,27 @@ enum ClaudeUsageProbe {
     private static let months = ["jan", "feb", "mar", "apr", "may", "jun", "jul", "aug", "sep", "oct", "nov", "dec"]
 
     private static func absoluteReset(_ phrase: String, now: Date) -> Date? {
-        let pattern = #"^(?:([A-Za-z]{3})\s+(\d{1,2})(?:,|\s+at)?\s+)?(\d{1,2})(?::(\d{2}))?\s*(am|pm)\s*\(([^)]+)\)$"#
+        let pattern = #"^(?:([A-Za-z]{3})\s+(\d{1,2})(?:,?\s+(\d{4}))?(?:,|\s+at)?\s+)?(\d{1,2})(?::(\d{2}))?\s*(am|pm)\s*\(([^)]+)\)$"#
         guard let m = captures(pattern, in: phrase),
-              let hour12 = m[3].flatMap(Int.init), (1...12).contains(hour12),
-              let zone = m[6].flatMap(TimeZone.init(identifier:))
+              let hour12 = m[4].flatMap(Int.init), (1...12).contains(hour12),
+              let zone = m[7].flatMap(TimeZone.init(identifier:))
         else { return nil }
 
         var calendar = Calendar(identifier: .gregorian)
         calendar.timeZone = zone
-        let hour = hour12 % 12 + (m[5]?.lowercased() == "pm" ? 12 : 0)
-        let minute = m[4].flatMap(Int.init) ?? 0
+        let hour = hour12 % 12 + (m[6]?.lowercased() == "pm" ? 12 : 0)
+        let minute = m[5].flatMap(Int.init) ?? 0
         let today = calendar.dateComponents([.year, .month, .day], from: now)
 
-        // The text gives no year, and sometimes no date. Take the candidate nearest to now.
+        // The text gives a year only when the reset is in a different year, and sometimes gives no date.
+        // Without them, take the candidate nearest to now.
         var candidates: [Date] = []
         if let monthName = m[1] {
             guard let month = months.firstIndex(of: monthName.lowercased()),
                   let day = m[2].flatMap(Int.init), (1...31).contains(day)
             else { return nil }
-            for year in today.year! - 1 ... today.year! + 1 {
+            let years = m[3].flatMap(Int.init).map { [$0] } ?? Array(today.year! - 1 ... today.year! + 1)
+            for year in years {
                 let components = DateComponents(year: year, month: month + 1, day: day, hour: hour, minute: minute)
                 if let date = calendar.date(from: components) { candidates.append(date) }
             }
